@@ -191,7 +191,7 @@
                     <button class="yenile-btn" style="flex:0 0 auto; width:48px;" onclick="uyduGunDegistir(1)" id="uydu-onceki-btn" disabled title="Bir gün öncesi">◀</button>
                     <button class="yenile-btn" style="flex:0 0 auto; width:48px;" onclick="uyduGunDegistir(-1)" id="uydu-sonraki-btn" disabled title="Bir gün sonrası">▶</button>
                 </div>
-                <p class="not-metni">Kaynak: NASA Worldview / GIBS (Suomi NPP VIIRS, Corrected Reflectance True Color). Bulutluluk nedeniyle bazı günlerde görüntü net olmayabilir; bu durumda "◀" ile önceki günlere bakabilirsin.</p>
+                <p class="not-metni">Kaynak: NASA Worldview / GIBS (Suomi NPP VIIRS, Corrected Reflectance True Color). NASA bu görüntüleri bazen birkaç hafta gecikmeyle işler; bu yüzden en güncel 1-2 hafta için ekran siyah gelebilir — böyle bir durumda "◀" ile daha eski bir güne bakabilirsin. Küçük bir alan seçildiği için görüntü biraz bulanık/pikselli görünebilir, bu normaldir.</p>
             </div>
         </section>
 
@@ -337,8 +337,12 @@
         // Anahtar gerekmez, doğrudan görüntü döner. BBOX, projenin kendi
         // ayarlar.py dosyasındaki KAZDAGI_BBOX ile aynıdır.
         // ---------------------------------------------------------------
-        const UYDU_BBOX = "39.50,26.55,39.75,27.05"; // south,west,north,east
-        let uyduGunOffset = 1; // 1 = dün (VIIRS NRT genelde 1 gün gecikmeli gelir)
+        const UYDU_BBOX = "26.55,39.50,27.05,39.75"; // west,south,east,north (min_lon,min_lat,max_lon,max_lat)
+        // NASA'nın VIIRS gerçek renkli katmanı bazen birkaç hafta gecikmeli işleniyor.
+        // Bu yüzden "dün" yerine, test sırasında çalıştığı doğrulanan yakın bir tarihten
+        // başlıyoruz. Zamanla NASA daha yeni günleri işledikçe, bu sayıyı küçülterek
+        // (günlük olarak 1'e kadar) daha güncel bir başlangıca çekebilirsin.
+        let uyduGunOffset = 38; // ~2 Kasım 2026
 
         function uyduTarihStr(gunOnce) {
             const d = new Date();
