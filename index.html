@@ -122,37 +122,6 @@
         }
         .yenile-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--primary); }
         .yenile-btn:disabled { opacity: 0.5; cursor: default; }
-
-        /* UYDU GÖRÜNTÜSÜ */
-        #uydu-yer-tutucu {
-            background: rgba(255,255,255,0.04);
-            border: 1px dashed rgba(255,255,255,0.15);
-            border-radius: 14px;
-            padding: 40px 20px;
-            text-align: center;
-            opacity: 0.6;
-            font-size: 0.85rem;
-        }
-        #uydu-resim {
-            display: none;
-            width: 100%;
-            border-radius: 14px;
-            border: 1px solid rgba(255,255,255,0.1);
-            margin-top: 10px;
-        }
-        #uydu-tarih {
-            font-size: 0.75rem;
-            opacity: 0.6;
-            margin-top: 8px;
-            text-align: center;
-        }
-        .uydu-butonlar {
-            display: flex;
-            gap: 10px;
-            margin-top: 16px;
-            flex-wrap: wrap;
-        }
-        .uydu-butonlar .yenile-btn { margin-top: 0; }
     </style>
 </head>
 <body>
@@ -180,18 +149,10 @@
         <section id="uydu-goruntusu">
             <h2 class="section-title">Kazdağı Uydu Görüntüsü</h2>
             <div class="card">
-                <p>Aşağıdaki buton, Kazdağı çalışma alanının NASA uydularından (VIIRS) alınan gerçek renkli görüntüsünü gösterir. Görüntü NASA'nın açık Worldview/GIBS servisinden anlık olarak çekilir; sunucuda saklanmaz, her tıklamada güncel hâliyle gelir.</p>
-
-                <div id="uydu-yer-tutucu">Henüz görüntü yüklenmedi.</div>
-                <img id="uydu-resim" alt="Kazdağı uydu görüntüsü" />
-                <p id="uydu-tarih"></p>
-
-                <div class="uydu-butonlar">
-                    <button class="yenile-btn" style="flex:2; min-width:160px;" onclick="uyduGoster()">Uydu Görüntüsünü Göster / Yenile</button>
-                    <button class="yenile-btn" style="flex:0 0 auto; width:48px;" onclick="uyduGunDegistir(1)" id="uydu-onceki-btn" disabled title="Bir gün öncesi">◀</button>
-                    <button class="yenile-btn" style="flex:0 0 auto; width:48px;" onclick="uyduGunDegistir(-1)" id="uydu-sonraki-btn" disabled title="Bir gün sonrası">▶</button>
-                </div>
-                <p class="not-metni">Kaynak: NASA Worldview / GIBS (Suomi NPP VIIRS, Corrected Reflectance True Color). NASA bu görüntüleri bazen birkaç hafta gecikmeyle işler; bu yüzden en güncel 1-2 hafta için ekran siyah gelebilir — böyle bir durumda "◀" ile daha eski bir güne bakabilirsin. Küçük bir alan seçildiği için görüntü biraz bulanık/pikselli görünebilir, bu normaldir.</p>
+                <p>Aşağıda, Kazdağı çalışma alanının Copernicus Sentinel-2 uydusundan alınan yüksek çözünürlüklü (10 m/piksel) gerçek renkli görüntüsü yer alıyor — projenin dNBR analizinde kullanılan görüntünün aynısıdır.</p>
+                <img src="kazdagi_uydu.jpg" alt="Kazdağı Sentinel-2 uydu görüntüsü" style="width:100%; border-radius:14px; border:1px solid rgba(255,255,255,0.1); margin-top:14px; display:block;" />
+                <p style="font-size:0.75rem; opacity:0.6; margin-top:8px; text-align:center;">Görüntü tarihi: 13 Ağustos 2026 · Kaynak: Copernicus Sentinel-2 (ESA)</p>
+                <p class="not-metni">Daha yeni bir Sentinel-2 görüntüsü edinildiğinde, depodaki "kazdagi_uydu.jpg" dosyasını yenisiyle değiştirip yüklemen yeterlidir — koda dokunmaya gerek yoktur.</p>
             </div>
         </section>
 
@@ -331,55 +292,6 @@
 
         checkKazdagiFireStatus();
         setInterval(checkKazdagiFireStatus, 5 * 60 * 1000);
-
-        // ---------------------------------------------------------------
-        // KAZDAĞI UYDU GÖRÜNTÜSÜ (NASA Worldview / GIBS Snapshot API)
-        // Anahtar gerekmez, doğrudan görüntü döner. BBOX, projenin kendi
-        // ayarlar.py dosyasındaki KAZDAGI_BBOX ile aynıdır.
-        // ---------------------------------------------------------------
-        const UYDU_BBOX = "26.55,39.50,27.05,39.75"; // west,south,east,north (min_lon,min_lat,max_lon,max_lat)
-        // NASA'nın VIIRS gerçek renkli katmanı bazen birkaç hafta gecikmeli işleniyor.
-        // Bu yüzden "dün" yerine, test sırasında çalıştığı doğrulanan yakın bir tarihten
-        // başlıyoruz. Zamanla NASA daha yeni günleri işledikçe, bu sayıyı küçülterek
-        // (günlük olarak 1'e kadar) daha güncel bir başlangıca çekebilirsin.
-        let uyduGunOffset = 38; // ~2 Kasım 2026
-
-        function uyduTarihStr(gunOnce) {
-            const d = new Date();
-            d.setDate(d.getDate() - gunOnce);
-            return d.toISOString().split('T')[0];
-        }
-
-        function uyduGoster() {
-            const img = document.getElementById('uydu-resim');
-            const yerTutucu = document.getElementById('uydu-yer-tutucu');
-            const tarihEl = document.getElementById('uydu-tarih');
-            const tarih = uyduTarihStr(uyduGunOffset);
-
-            yerTutucu.style.display = "block";
-            yerTutucu.innerText = "Yükleniyor…";
-            img.style.display = "none";
-
-            const url = `https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&TIME=${tarih}&BBOX=${UYDU_BBOX}&CRS=EPSG:4326&LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor&FORMAT=image/jpeg&WIDTH=800&HEIGHT=400&ts=${Date.now()}`;
-
-            img.onload = () => {
-                yerTutucu.style.display = "none";
-                img.style.display = "block";
-                tarihEl.innerText = "Görüntü tarihi: " + new Date(tarih + "T00:00:00").toLocaleDateString('tr-TR');
-                document.getElementById('uydu-onceki-btn').disabled = false;
-                document.getElementById('uydu-sonraki-btn').disabled = (uyduGunOffset <= 0);
-            };
-            img.onerror = () => {
-                yerTutucu.innerText = "Bu tarih için görüntü alınamadı, lütfen tekrar deneyin.";
-            };
-            img.src = url;
-        }
-
-        function uyduGunDegistir(yon) {
-            uyduGunOffset += yon;
-            if (uyduGunOffset < 0) uyduGunOffset = 0;
-            uyduGoster();
-        }
     </script>
 </body>
 </html>
